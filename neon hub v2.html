@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Hub</title>
+    <style>
+        body {
+            background-color: #0d0e15;
+            color: #fff;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 40px 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            text-align: center;
+            width: 100%;
+            max-width: 1000px;
+            margin-bottom: 50px;
+        }
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            color: #fff;
+            text-shadow: 0 0 10px #00f3ff, 0 0 20px #00f3ff;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+        }
+        .card {
+            background: #161925;
+            border: 2px solid transparent;
+            padding: 25px 15px;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #fff;
+            font-weight: bold;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+        .card span {
+            font-size: 0.8rem;
+            opacity: 0.6;
+            margin-top: 5px;
+            font-weight: normal;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        /* Кнопка удаления для карточек */
+        .delete-btn {
+            position: absolute;
+            top: 5px;
+            right: 8px;
+            background: none;
+            border: none;
+            color: rgba(255,255,255,0.4);
+            cursor: pointer;
+            font-size: 14px;
+            transition: color 0.2s;
+            z-index: 10;
+        }
+        .delete-btn:hover {
+            color: #ff0000;
+        }
+
+        /* Панель добавления элементов */
+        .admin-panel {
+            background: #161925;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid #2d3248;
+            width: 100%;
+            max-width: 500px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+        }
+        .admin-panel h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            text-align: center;
+            color: #00f3ff;
+        }
+        .form-group {
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+        }
+        .form-group label {
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            opacity: 0.8;
+        }
+        .form-group input {
+            background: #0d0e15;
+            border: 1px solid #2d3248;
+            padding: 10px;
+            border-radius: 6px;
+            color: #fff;
+            font-family: inherit;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #00f3ff;
+        }
+        .color-inputs {
+            display: flex;
+            gap: 10px;
+        }
+        .color-inputs input {
+            width: 100%;
+            text-align: center;
+        }
+        .submit-btn {
+            width: 100%;
+            background: #00f3ff;
+            color: #000;
+            border: none;
+            padding: 12px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .submit-btn:hover {
+            background: #fff;
+            box-shadow: 0 0 15px #00f3ff;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Neon Dashboard</h1>
+    <div class="grid" id="linksGrid">
+        </div>
+</div>
+
+<div class="admin-panel">
+    <h3>Добавить свою ссылку</h3>
+    <form id="addLinkForm">
+        <div class="form-group">
+            <label>Название кнопки</label>
+            <input type="text" id="linkName" placeholder="Например, GitHub" required>
+        </div>
+        <div class="form-group">
+            <label>URL (Ссылка или протокол)</label>
+            <input type="text" id="linkUrl" placeholder="https://..." required>
+        </div>
+        <div class="form-group">
+            <label>Цвет неона (RGB)</label>
+            <div class="color-inputs">
+                <input type="number" id="rgbR" min="0" max="255" placeholder="R" value="0" required>
+                <input type="number" id="rgbG" min="0" max="255" placeholder="G" value="243" required>
+                <input type="number" id="rgbB" min="0" max="255" placeholder="B" value="255" required>
+            </div>
+        </div>
+        <button type="submit" class="submit-btn">Создать карточку</button>
+    </form>
+</div>
+
+<script>
+    const linksGrid = document.getElementById('linksGrid');
+    const addLinkForm = document.getElementById('addLinkForm');
+
+    // Загрузка сохраненных ссылок из LocalStorage
+    let customLinks = JSON.parse(localStorage.getItem('neon_hub_links')) || [];
+
+    // Функция отрисовки одной карточки
+    function renderCard(linkData, index) {
+        const rgb = `${linkData.r}, ${linkData.g}, ${linkData.b}`;
+        
+        const a = document.createElement('a');
+        a.href = linkData.url;
+        
+        if (linkData.url.startsWith('http')) {
+            a.target = "_blank";
+        }
+        a.className = 'card';
+        a.textContent = linkData.name;
+        
+        // Применяем RGB стили для неона
+        a.style.borderColor = `rgb(${rgb})`;
+        a.style.boxShadow = `0 0 10px rgba(${rgb}, 0.3)`;
+        
+        // Эффекты при наведении
+        a.onmouseenter = () => {
+            a.style.boxShadow = `0 0 25px rgb(${rgb})`;
+            a.style.background = `rgb(${rgb})`;
+            
+            // Проверка яркости для инверсии цвета текста
+            const brightness = (linkData.r * 299 + linkData.g * 587 + linkData.b * 114) / 1000;
+            if (brightness > 125) a.style.color = '#000';
+        };
+        a.onmouseleave = () => {
+            a.style.boxShadow = `0 0 10px rgba(${rgb}, 0.3)`;
+            a.style.background = '#161925';
+            a.style.color = '#fff';
+        };
+
+        // Кнопка удаления карточки
+        const deleteBtn = document.createElement('button');
+        deleteBtn.innerHTML = '&#10006;';
+        deleteBtn.className = 'delete-btn';
+        deleteBtn.title = 'Удалить';
+        deleteBtn.onclick = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            deleteLink(index);
+        };
+
+        a.appendChild(deleteBtn);
+        linksGrid.appendChild(a);
+    }
+
+    // Отобразить все сохраненные ссылки при старте
+    function init() {
+        // Очищаем сетку перед перерисовкой
+        linksGrid.innerHTML = '';
+        customLinks.forEach((link, index) => renderCard(link, index));
+    }
+
+    // Обработчик отправки формы
+    addLinkForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const newLink = {
+            name: document.getElementById('linkName').value,
+            url: document.getElementById('linkUrl').value,
+            r: parseInt(document.getElementById('rgbR').value),
+            g: parseInt(document.getElementById('rgbG').value),
+            b: parseInt(document.getElementById('rgbB').value)
+        };
+
+        customLinks.push(newLink);
+        localStorage.setItem('neon_hub_links', JSON.stringify(customLinks));
+        
+        init();
+        addLinkForm.reset();
+    });
+
+    // Функция удаления ссылки
+    function deleteLink(index) {
+        customLinks.splice(index, 1);
+        localStorage.setItem('neon_hub_links', JSON.stringify(customLinks));
+        init();
+    }
+
+    // Запуск
+    init();
+</script>
+
+</body>
+</html>

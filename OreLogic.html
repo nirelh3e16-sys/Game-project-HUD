@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OreLogic</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #0f172a; color: #e2e8f0; }
+        .sidebar { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border-right: 1px solid rgba(255,255,255,0.1); }
+        .nav-item { transition: all 0.3s ease; color: #94a3b8; }
+        .nav-item:hover { color: #38bdf8; text-shadow: 0 0 8px rgba(56, 189, 248, 0.5); }
+        .nav-item.active { color: #38bdf8; background: rgba(56, 189, 248, 0.1); border-right: 2px solid #38bdf8; }
+        .glass { background: rgba(30, 41, 59, 0.5); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.05); }
+        input { background: #0f172a !important; border: 1px solid #334155 !important; transition: border 0.3s; }
+        input:focus { outline: none; border-color: #38bdf8 !important; box-shadow: 0 0 10px rgba(56, 189, 248, 0.2); }
+        .glow { box-shadow: 0 0 20px rgba(56, 189, 248, 0.1); }
+    </style>
+</head>
+<body class="flex h-screen overflow-hidden">
+
+    <div class="sidebar w-64 p-6 flex flex-col space-y-4">
+        <h2 class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-6">OreLogic</h2>
+        <button onclick="switchTab('stacks')" class="nav-item p-3 rounded-lg text-left w-full active" id="btn-stacks"> Стаки</button>
+        <button onclick="switchTab('portal')" class="nav-item p-3 rounded-lg text-left w-full" id="btn-portal"> Порталы</button>
+        <button onclick="switchTab('xp')" class="nav-item p-3 rounded-lg text-left w-full" id="btn-xp"> Опыт</button>
+    </div>
+
+    <div class="flex-1 p-12 overflow-y-auto">
+        <div id="app" class="max-w-xl mx-auto glass p-8 rounded-2xl glow">
+            <!-- Контент -->
+        </div>
+    </div>
+
+    <script>
+        const app = document.getElementById('app');
+
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById('btn-' + tab).classList.add('active');
+
+            if (tab === 'stacks') {
+                app.innerHTML = `
+                    <h1 class="text-3xl font-semibold mb-6 text-white">Стак-калькулятор</h1>
+                    <input type="number" id="items" placeholder="Кол-во предметов..." class="w-full p-4 rounded-xl mb-6" oninput="calcStacks()">
+                    <div id="stack-res" class="p-6 bg-slate-900/50 rounded-xl text-slate-300 border border-slate-700">Введите число...</div>
+                `;
+            } else if (tab === 'portal') {
+                app.innerHTML = `
+                    <h1 class="text-3xl font-semibold mb-6 text-white">Линковка порталов</h1>
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <input type="number" id="x" placeholder="X" class="p-4 rounded-xl" oninput="calcPortal()">
+                        <input type="number" id="z" placeholder="Z" class="p-4 rounded-xl" oninput="calcPortal()">
+                    </div>
+                    <div id="portal-res" class="p-6 bg-slate-900/50 rounded-xl text-slate-300 border border-slate-700">Введите координаты...</div>
+                `;
+            } else {
+                app.innerHTML = `
+                    <h1 class="text-3xl font-semibold mb-6 text-white">Калькулятор опыта</h1>
+                    <input type="number" id="level" placeholder="Целевой уровень" class="w-full p-4 rounded-xl mb-6" oninput="calcXP()">
+                    <div id="xp-res" class="p-6 bg-slate-900/50 rounded-xl text-slate-300 border border-slate-700">Введите уровень...</div>
+                `;
+            }
+        }
+
+        function calcStacks() {
+            const count = parseInt(document.getElementById('items').value) || 0;
+            const stacks = Math.floor(count / 64);
+            const shulkers = Math.floor(stacks / 27);
+            const chests = Math.floor(shulkers / 27);
+            document.getElementById('stack-res').innerHTML = `
+                <div class="space-y-2">
+                    <p>Стаков: <span class="text-blue-400 font-bold">${stacks}</span></p>
+                    <p>Шалкеров: <span class="text-blue-400 font-bold">${shulkers}</span></p>
+                    <p>Двойных сундуков: <span class="text-blue-400 font-bold">${chests}</span></p>
+                </div>
+            `;
+        }
+
+        function calcPortal() {
+            const x = parseInt(document.getElementById('x').value) || 0;
+            const z = parseInt(document.getElementById('z').value) || 0;
+            document.getElementById('portal-res').innerHTML = `Незер: <span class="text-blue-400 font-bold">X: ${Math.round(x/8)}, Z: ${Math.round(z/8)}</span>`;
+        }
+
+        function calcXP() {
+            const level = parseInt(document.getElementById('level').value) || 0;
+            const total = level >= 30 ? (4.5 * level * level - 162.5 * level + 2220) : (level * level + 6 * level);
+            document.getElementById('xp-res').innerHTML = `Всего опыта: <span class="text-blue-400 font-bold">${Math.floor(total)}</span>`;
+        }
+
+        switchTab('stacks');
+    </script>
+</body>
+</html>

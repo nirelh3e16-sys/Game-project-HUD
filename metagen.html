@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetaGen</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .sidebar { transition: background-color 0.3s, border-color 0.3s; }
+        .panel { transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s; }
+        .btn-color { transition: transform 0.1s; }
+        .btn-color:hover { transform: scale(1.15); box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .active-tab { background: linear-gradient(to right, #7c3aed, #4f46e5); color: white; font-weight: 600; }
+    </style>
+</head>
+<body class="h-screen flex bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 transition-colors duration-300">
+
+    <!-- Боковая панель -->
+    <div class="sidebar w-64 p-5 flex flex-col justify-between bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700">
+        <div class="space-y-6">
+            <div class="flex justify-between items-center">
+                <h1 class="text-2xl font-bold tracking-tight">MetaGen</h1>
+                <!-- Кнопка смены темы как в RandomPlay -->
+                <button id="themeToggle" class="p-2 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-yellow-400 hover:bg-slate-200 dark:hover:bg-slate-600 transition">
+                    <span id="themeIcon">🌙</span>
+                </button>
+            </div>
+            <nav class="space-y-1.5">
+                <button id="nav-gen" class="w-full text-left px-4 py-2.5 rounded-xl active-tab transition-all" onclick="showTab('gen')">Генератор</button>
+                <button id="nav-about" class="w-full text-left px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition-all" onclick="showTab('about')">О программе</button>
+            </nav>
+        </div>
+        <div class="text-xs text-slate-400 dark:text-slate-500 font-medium pl-4">
+            v1.0.0
+        </div>
+    </div>
+
+    <!-- Основная часть -->
+    <div class="flex-1 p-6 md:p-8 overflow-y-auto">
+        <!-- Вкладка Генератор -->
+        <div id="tab-gen">
+            <h2 class="text-2xl font-bold mb-6">Создание pack.mcmeta</h2>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="panel p-6 rounded-3xl space-y-4 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 box-shadow shadow-sm">
+                    <label class="block text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Версия Minecraft / Pack Format</label>
+                    <select id="format" class="w-full bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" onchange="updateCode()">
+                        <option value="54">26.2 (Format 54)</option>
+                        <option value="53">26.1 (Format 53)</option>
+                        <option value="52">1.21.11 (Format 52)</option>
+                        <option value="51">1.21.9 (Format 51)</option>
+                        <option value="50">1.21.6 (Format 50)</option>
+                        <option value="49">1.21.5 (Format 49)</option>
+                        <option value="46">1.21.4 (Format 46)</option>
+                        <option value="42">1.21.2-1.21.3 (Format 42)</option>
+                        <option value="34">1.21-1.21.1 (Format 34)</option>
+                        <option value="32">1.20.5-1.20.6 (Format 32)</option>
+                        <option value="15">1.20-1.20.1 (Format 15)</option>
+                        <option value="13">1.19.4 (Format 13)</option>
+                        <option value="9">1.19 (Format 9)</option>
+                        <option value="6">1.16.2-1.16.5 (Format 6)</option>
+                    </select>
+                    
+                    <label class="block text-sm font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Описание</label>
+                    <input type="text" id="desc" class="w-full bg-slate-50 dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Мой крутой ресурспак" oninput="updateCode()">
+                    
+                    <div class="text-sm font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider pt-2">Цвета (нажмите для добавления §):</div>
+                    <div id="color-palette" class="grid grid-cols-8 gap-2.5"></div>
+                </div>
+                
+                <div class="panel p-6 rounded-3xl flex flex-col justify-between bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 box-shadow shadow-sm">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="text-sm font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">pack.mcmeta</span>
+                            <button onclick="copyCode()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-xs font-bold px-4 py-2 rounded-xl text-white shadow-md transition-all">Копировать</button>
+                        </div>
+                        <pre id="output" class="p-4 rounded-2xl font-mono text-sm h-72 overflow-auto shadow-inner bg-slate-900 border border-slate-800 text-sky-400 dark:text-sky-300"></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Вкладка О программе -->
+        <div id="tab-about" class="hidden panel p-8 rounded-3xl max-w-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 box-shadow shadow-sm">
+            <h2 class="text-2xl font-bold mb-4">MetaGen</h2>
+            <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Это приложение для быстрой генерации конфигурационных файлов pack.mcmeta для Minecraft.</p>
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-700 text-slate-400 dark:text-slate-500 text-sm font-medium">
+                Версия 1.0.0 | Создано для удобства разработчиков ресурспаков.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Логика переключения тем из приложения RandomPlay
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            themeIcon.textContent = '☀️';
+        } else {
+            document.documentElement.classList.remove('dark');
+            themeIcon.textContent = '🌙';
+        }
+
+        themeToggle.addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            if (document.documentElement.classList.contains('dark')) {
+                localStorage.theme = 'dark';
+                themeIcon.textContent = '☀️';
+            } else {
+                localStorage.theme = 'light';
+                themeIcon.textContent = '🌙';
+            }
+        });
+
+        function showTab(tab) {
+            document.getElementById('tab-gen').classList.toggle('hidden', tab !== 'gen');
+            document.getElementById('tab-about').classList.toggle('hidden', tab !== 'about');
+            
+            const navGen = document.getElementById('nav-gen');
+            const navAbout = document.getElementById('nav-about');
+            
+            if(tab === 'gen') {
+                navGen.className = "w-full text-left px-4 py-2.5 rounded-xl active-tab transition-all";
+                navAbout.className = "w-full text-left px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition-all";
+            } else {
+                navGen.className = "w-full text-left px-4 py-2.5 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 font-medium transition-all";
+                navAbout.className = "w-full text-left px-4 py-2.5 rounded-xl active-tab transition-all";
+            }
+        }
+
+        const colors = [
+            { code: '§0', hex: '#000000' }, { code: '§1', hex: '#0000AA' }, { code: '§2', hex: '#00AA00' },
+            { code: '§3', hex: '#00AAAA' }, { code: '§4', hex: '#AA0000' }, { code: '§5', hex: '#AA00AA' },
+            { code: '§6', hex: '#FFAA00' }, { code: '§7', hex: '#AAAAAA' }, { code: '§8', hex: '#555555' },
+            { code: '§9', hex: '#5555FF' }, { code: '§a', hex: '#55FF55' }, { code: '§b', hex: '#55FFFF' },
+            { code: '§c', hex: '#FF5555' }, { code: '§d', hex: '#FF55FF' }, { code: '§e', hex: '#FFFF55' },
+            { code: '§f', hex: '#FFFFFF' }
+        ];
+
+        const palette = document.getElementById('color-palette');
+        colors.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'w-8 h-8 rounded-lg btn-color border border-slate-200 dark:border-slate-600';
+            btn.style.backgroundColor = c.hex;
+            btn.onclick = () => {
+                const desc = document.getElementById('desc');
+                desc.value += c.code;
+                updateCode();
+            };
+            palette.appendChild(btn);
+        });
+
+        function updateCode() {
+            const format = document.getElementById('format').value;
+            const desc = document.getElementById('desc').value;
+            const json = {
+                pack: {
+                    pack_format: parseInt(format),
+                    description: desc
+                }
+            };
+            document.getElementById('output').textContent = JSON.stringify(json, null, 4);
+        }
+
+        function copyCode() {
+            const text = document.getElementById('output').textContent;
+            navigator.clipboard.writeText(text);
+        }
+
+        updateCode();
+    </script>
+</body>
+</html>

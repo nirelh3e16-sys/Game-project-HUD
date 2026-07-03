@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GenSeed</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #6366f1;
+            --text-main: #f8fafc;
+            --border-color: #334155;
+            --input-bg: #0f172a;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            transition: background-color 0.3s ease;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+        select, button, input { font-family: 'Inter', sans-serif; }
+        
+        input, select {
+            background-color: var(--input-bg) !important;
+            border: 1px solid var(--border-color) !important;
+            color: var(--text-main) !important;
+            border-radius: 12px;
+            transition: all 0.2s ease;
+        }
+        select:focus { 
+            outline: none !important;
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center p-4">
+
+    <audio id="clickSound" src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3"></audio>
+
+    <div class="card w-full max-w-2xl p-6 md:p-8">
+        <div class="flex justify-between items-center mb-6">
+            <h1 id="uiTitle" class="text-2xl font-bold tracking-tight">GenSeed</h1>
+            <div class="flex gap-2">
+                <button onclick="playSound(); toggleTheme()" class="p-2.5 rounded-full bg-slate-700 hover:bg-slate-600 text-yellow-400 transition text-md" id="themeBtn">☀️</button>
+                <button onclick="playSound(); toggleLanguage()" class="px-4 py-2 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition font-bold text-sm" id="langName">EN</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label id="uiVersion" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Version</label>
+                <select id="versionSelect" class="w-full p-3 text-sm font-medium"></select>
+            </div>
+            <div>
+                <label id="uiLoader" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Loader</label>
+                <select id="loaderSelect" class="w-full p-3 text-sm font-medium">
+                    <option value="none">None</option>
+                    <option value="forge">Forge</option>
+                    <option value="neoforge">NeoForge</option>
+                    <option value="fabric">Fabric</option>
+                    <option value="quilt">Quilt</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+            <div>
+                <label id="uiWorld" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">World Type</label>
+                <select id="worldType" class="w-full p-3 text-sm font-medium" onchange="toggleBiomeSelect()">
+                    <option value="default" id="uiDefault">Default</option>
+                    <option value="flat" id="uiFlat">Flat</option>
+                    <option value="single_biome" id="uiSingle">Single Biome</option>
+                </select>
+            </div>
+            <div id="biomeContainer" class="hidden">
+                <label id="uiBiome" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Biome</label>
+                <select id="biomeSelect" class="w-full p-3 text-sm font-medium"></select>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+            <button id="uiBtnRandom" onclick="playSound(); generateRandomSeed()" class="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold py-3.5 rounded-xl transition shadow-md">Random</button>
+            <button id="uiBtnPopular" onclick="playSound(); showPopularSeeds()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3.5 rounded-xl transition" id="uiBtnPopular">Popular</button>
+        </div>
+        
+        <div id="resultArea" class="hidden mt-6 p-5 bg-slate-900 border border-slate-800 rounded-2xl">
+            <div id="singleSeed" class="hidden">
+                <p id="uiResultTitle" class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-2.5">Generated Seed</p>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <code id="seedValue" class="text-lg font-mono text-white break-all bg-slate-950/50 p-3 rounded-xl w-full border border-slate-800"></code>
+                    <button onclick="copySeed()" class="bg-slate-800 text-white border border-slate-700 px-5 py-3 rounded-xl hover:bg-slate-900 transition text-sm font-semibold tracking-wide">COPY</button>
+                </div>
+            </div>
+            <div id="listSeeds" class="hidden">
+                <p id="uiPopularTitle" class="text-xs font-semibold uppercase text-slate-400 tracking-wider mb-2.5">Popular Seeds</p>
+                <div id="resultsList" class="grid grid-cols-1 gap-2 text-sm font-medium"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const biomes = ["Plains", "Desert", "Snowy Tundra", "Jungle", "Forest", "Taiga", "Swamp", "Badlands", "Savanna", "Mushroom Fields", "Deep Dark", "Lush Caves", "Dripstone Caves", "Cherry Grove", "Mangrove Swamp", "Warped Forest", "Crimson Forest", "Soul Sand Valley", "Basalt Deltas", "Frozen Ocean", "Deep Ocean", "Beach", "Stone Beach", "Mountain", "Meadow", "Grove", "Jagged Peaks", "Frozen Peaks", "Stony Peaks", "Pale Garden"];
+        const versions = ["Alpha", "Beta", "1.0.0", "1.12.2", "1.16.5", "1.20", "1.21", "1.21.5", "1.21.6", "1.21.11", "26.2"];
+        const seedsDB = ["84862734105436696", "-123456789012345678", "998877665544332211", "-432857412891090306", "57394829384756192", "5055273760431872957", "-8923748273645123", "9900112233445566"];
+        
+        const langs = ['en', 'ru', 'zh', 'kk'];
+        let langIdx = 0;
+        let isDark = true; // Тема по умолчанию теперь тёмная
+
+        const langData = {
+            en: { title: "Seed Generator", lang: "EN", version: "Version", loader: "Loader", world: "World Type", default: "Default", flat: "Flat", single: "Single Biome", biome: "Biome", random: "Random", popular: "Popular", resTitle: "Generated Seed", popTitle: "Popular Seeds" },
+            ru: { title: "Генератор сидов", lang: "RU", version: "Версия", loader: "Загрузчик", world: "Тип мира", default: "Обычный", flat: "Плоский", single: "Один биом", biome: "Биом", random: "Случайный", popular: "Популярные", resTitle: "Ваш сид", popTitle: "Популярные сиды" },
+            zh: { title: "种子生成器", lang: "ZH", version: "版本", loader: "加载器", world: "世界类型", default: "默认", flat: "平坦", single: "单一生物群系", biome: "生物群系", random: "随机", popular: "热门", resTitle: "种子值", popTitle: "热门种子" },
+            kk: { title: "Сид генераторы", lang: "KK", version: "Нұсқасы", loader: "Жүктеуші", world: "Әлем түрі", default: "Әдепкі", flat: "Тегіс", single: "Бір биом", biome: "Биом", random: "Кездейсоқ", popular: "Танымал", resTitle: "Сид мәні", popTitle: "Танымал сидтер" }
+        };
+
+        function toggleTheme() {
+            isDark = !isDark;
+            const root = document.documentElement;
+            const themeBtn = document.getElementById('themeBtn');
+            const popularBtn = document.getElementById('uiBtnPopular');
+            const resultArea = document.getElementById('resultArea');
+            const langName = document.getElementById('langName');
+            const seedValue = document.getElementById('seedValue');
+            
+            if(isDark) {
+                document.body.style.backgroundColor = '#0f172a';
+                root.style.setProperty('--card-bg', '#1e293b');
+                root.style.setProperty('--text-main', '#f8fafc');
+                root.style.setProperty('--border-color', '#334155');
+                root.style.setProperty('--input-bg', '#0f172a');
+                themeBtn.textContent = '☀️';
+                themeBtn.className = "p-2.5 rounded-full bg-slate-700 hover:bg-slate-600 text-yellow-400 transition text-md";
+                popularBtn.className = "bg-slate-700 hover:bg-slate-600 text-white font-bold py-3.5 rounded-xl transition";
+                resultArea.className = "mt-6 p-5 bg-slate-900 border border-slate-800 rounded-2xl";
+                langName.className = "px-4 py-2 bg-slate-700 text-white rounded-xl hover:bg-slate-600 transition font-bold text-sm";
+                seedValue.className = "text-lg font-mono text-white break-all bg-slate-950/50 p-3 rounded-xl w-full border border-slate-800";
+            } else {
+                document.body.style.backgroundColor = '#f8fafc';
+                root.style.setProperty('--card-bg', '#ffffff');
+                root.style.setProperty('--text-main', '#0f172a');
+                root.style.setProperty('--border-color', '#e2e8f0');
+                root.style.setProperty('--input-bg', '#f8fafc');
+                themeBtn.textContent = '🌙';
+                themeBtn.className = "p-2.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition text-md";
+                popularBtn.className = "bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 rounded-xl transition";
+                resultArea.className = "mt-6 p-5 bg-slate-50 border border-slate-100 rounded-2xl";
+                langName.className = "px-4 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 transition font-bold text-sm";
+                seedValue.className = "text-lg font-mono text-indigo-600 break-all bg-indigo-50/50 p-3 rounded-xl w-full border border-indigo-100/50";
+            }
+            if(!document.getElementById('listSeeds').classList.contains('hidden')) {
+                showPopularSeeds();
+            }
+        }
+
+        function toggleLanguage() {
+            navIdx = (langIdx + 1) % langs.length; // Сохраняем логику переключения индекса
+            langIdx = navIdx;
+            const d = langData[langs[langIdx]];
+            document.getElementById('uiTitle').innerText = d.title;
+            document.getElementById('langName').innerText = d.lang;
+            document.getElementById('uiVersion').innerText = d.version;
+            document.getElementById('uiLoader').innerText = d.loader;
+            document.getElementById('uiWorld').innerText = d.world;
+            document.getElementById('uiDefault').innerText = d.default;
+            document.getElementById('uiFlat').innerText = d.flat;
+            document.getElementById('uiSingle').innerText = d.single;
+            document.getElementById('uiBiome').innerText = d.biome;
+            document.getElementById('uiBtnRandom').innerText = d.random;
+            document.getElementById('uiBtnPopular').innerText = d.popular;
+            document.getElementById('uiResultTitle').innerText = d.resTitle;
+            document.getElementById('uiPopularTitle').innerText = d.popTitle;
+        }
+
+        function playSound() { document.getElementById('clickSound').play().catch(()=>{}); }
+        function toggleBiomeSelect() { document.getElementById('biomeContainer').classList.toggle('hidden', document.getElementById('worldType').value !== 'single_biome'); }
+
+        function generateRandomSeed() {
+            const min = -9223372036854775808n;
+            const max = 9223372036854775807n;
+            const range = max - min;
+            const randomBytes = new Uint8Array(8);
+            window.crypto.getRandomValues(randomBytes);
+            let hex = "";
+            randomBytes.forEach(b => hex += b.toString(16).padStart(2, '0'));
+            let val = BigInt("0x" + hex);
+            val = (val % (range + 1n)) + min;
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('singleSeed').classList.remove('hidden');
+            document.getElementById('listSeeds').classList.add('hidden');
+            document.getElementById('seedValue').innerText = val.toString();
+        }
+
+        function showPopularSeeds() {
+            document.getElementById('resultArea').classList.remove('hidden');
+            document.getElementById('singleSeed').classList.add('hidden');
+            document.getElementById('listSeeds').classList.remove('hidden');
+            const itemBg = isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200' : 'bg-white hover:bg-slate-100 text-slate-700 border border-slate-100';
+            document.getElementById('resultsList').innerHTML = seedsDB.map(s => `<p class="p-3 rounded-xl cursor-pointer transition shadow-sm ${itemBg}">${s}</p>`).join('');
+        }
+
+        function copySeed() { navigator.clipboard.writeText(document.getElementById('seedValue').innerText); }
+
+        versions.forEach(v => document.getElementById('versionSelect').innerHTML += `<option value="${v}">${v}</option>`);
+        biomes.forEach(b => document.getElementById('biomeSelect').innerHTML += `<option value="${b}">${b}</option>`);
+    </script>
+</body>
+</html>

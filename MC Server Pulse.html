@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Server Pulse</title>
+    <style>
+        :root {
+            --bg-color: #0d0e15;
+            --panel-bg: #161925;
+            --neon-cyan: #00f3ff;
+            --neon-magenta: #ff0055;
+            --neon-green: #39ff14;
+            --text-color: #e0e6ed;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        /* Неоновый задний фон (свечение) */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: var(--neon-cyan);
+            background-blur: 150px;
+            filter: blur(150px);
+            top: 10%;
+            left: 10%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: var(--neon-magenta);
+            filter: blur(150px);
+            bottom: 10%;
+            right: 10%;
+            z-index: -1;
+            opacity: 0.15;
+        }
+
+        .container {
+            background: var(--panel-bg);
+            width: 100%;
+            max-width: 550px;
+            padding: 30px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1), inset 0 0 15px rgba(255, 0, 85, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px 15px;
+            background: #090a0f;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.5);
+        }
+
+        /* Кастомный выпадающий список */
+        select option {
+            background: var(--panel-bg);
+            color: #fff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: transparent;
+            border: 2px solid var(--neon-magenta);
+            border-radius: 8px;
+            color: #fff;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 0, 85, 0.2);
+        }
+
+        .btn:hover {
+            background: var(--neon-magenta);
+            box-shadow: 0 0 20px var(--neon-magenta), 0 0 40px var(--neon-magenta);
+            text-shadow: 0 0 5px #fff;
+        }
+
+        /* Панель результатов */
+        .result-panel {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .online .status-dot {
+            background-color: var(--neon-green);
+            box-shadow: 0 0 10px var(--neon-green);
+        }
+
+        .online { color: var(--neon-green); }
+
+        .offline .status-dot {
+            background-color: var(--neon-magenta);
+            box-shadow: 0 0 10px var(--neon-magenta);
+        }
+
+        .offline { color: var(--neon-magenta); }
+
+        .info-row {
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .info-label {
+            color: rgba(255, 255, 255, 0.5);
+            margin-right: 5px;
+        }
+
+        /* Блок с описанием (MOTD) */
+        .motd-container {
+            background: #090a0f;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            border-left: 3px solid var(--neon-cyan);
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-word;
+            line-height: 1.4;
+        }
+
+        .loader {
+            display: none;
+            text-align: center;
+            margin-top: 15px;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 5px var(--neon-cyan);
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>MC Server Pulse</h1>
+    
+    <div class="input-group">
+        <label for="serverIp">IP Адрес сервера</label>
+        <input type="text" id="serverIp" placeholder="example.com или 192.168.1.1">
+    </div>
+
+    <div class="input-group">
+        <label for="serverVersion">Версия Minecraft (для справки)</label>
+        <select id="serverVersion">
+            <option value="any">Любая / Автоопределение</option>
+            <option value="1.21">1.21+</option>
+            <option value="1.20">1.20.x</option>
+            <option value="1.19">1.19.x</option>
+            <option value="1.18">1.18.x</option>
+            <option value="1.16">1.16.x</option>
+            <option value="1.12">1.12.2</option>
+            <option value="1.8">1.8.9</option>
+        </select>
+    </div>
+
+    <button class="btn" id="checkBtn">Сканировать сервер</button>
+
+    <div class="loader" id="loader">ПОДКЛЮЧЕНИЕ К СЕТИ...</div>
+
+    <div class="result-panel" id="resultPanel">
+        <div id="statusWrapper" class="status-badge">
+            <span class="status-dot"></span>
+            <span id="statusText">Оффлайн</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Игроки:</span>
+            <span id="playersCount">0 / 0</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Версия сервера:</span>
+            <span id="realVersion">-</span>
+        </div>
+
+        <div class="info-row">
+            <span class="info-label">Описание (MOTD):</span>
+            <div class="motd-container" id="motd">Нет описания</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const checkBtn = document.getElementById('checkBtn');
+    const serverIpInput = document.getElementById('serverIp');
+    const resultPanel = document.getElementById('resultPanel');
+    const loader = document.getElementById('loader');
+    
+    const statusWrapper = document.getElementById('statusWrapper');
+    const statusText = document.getElementById('statusText');
+    const playersCount = document.getElementById('playersCount');
+    const realVersion = document.getElementById('realVersion');
+    const motdContainer = document.getElementById('motd');
+
+    let updateInterval = null;
+
+    async function checkServer() {
+        const ip = serverIpInput.value.trim();
+        if (!ip) {
+            alert('Пожалуйста, введите IP адрес сервера!');
+            return;
+        }
+
+        loader.style.display = 'block';
+        resultPanel.style.display = 'none';
+
+        try {
+            // Запрос к публичному API (серверная часть не нужна, работает прямо из браузера)
+            const response = await fetch(`https://api.mcsrvstat.us/3/${ip}`);
+            const data = await response.json();
+
+            loader.style.display = 'none';
+            resultPanel.style.display = 'block';
+
+            if (data.online) {
+                // Если сервер онлайн
+                statusWrapper.className = 'status-badge online';
+                statusText.textContent = 'Онлайн';
+                
+                // Игроки
+                const onlinePlayers = data.players?.online ?? 0;
+                const maxPlayers = data.players?.max ?? 0;
+                playersCount.textContent = `${onlinePlayers} / ${maxPlayers}`;
+                
+                // Версия
+                realVersion.textContent = data.version ?? 'Не определена';
+                
+                // Описание сервера (MOTD)
+                if (data.motd && data.motd.clean) {
+                    motdContainer.textContent = data.motd.clean.join('\n');
+                } else {
+                    motdContainer.textContent = 'Описание отсутствует';
+                }
+            } else {
+                // Если сервер оффлайн
+                statusWrapper.className = 'status-badge offline';
+                statusText.textContent = 'Выключен / Не найден';
+                playersCount.textContent = '0 / 0';
+                realVersion.textContent = '-';
+                motdContainer.textContent = 'Не удалось получить описание, проверьте правильность IP.';
+            }
+
+        } catch (error) {
+            console.error(error);
+            loader.style.display = 'none';
+            alert('Ошибка при получении данных. Проверьте подключение к интернету.');
+        }
+    }
+
+    // Обработчик кнопки
+    checkBtn.addEventListener('click', () => {
+        // Очищаем предыдущий интервал, если он был
+        if (updateInterval) clearInterval(updateInterval);
+        
+        // Сразу запускаем проверку
+        checkServer();
+        
+        // Включаем "реальное время" — обновление каждые 15 секунд
+        updateInterval = setInterval(checkServer, 15000);
+    });
+
+    // Позволяет отправлять запрос по нажатию Enter в поле ввода
+    serverIpInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            checkBtn.click();
+        }
+    });
+</script>
+</body>
+</html>
